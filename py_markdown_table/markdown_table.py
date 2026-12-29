@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Class used to generate formatted markdown tables. See class description"""
 import math
+import re
+from collections.abc import Iterable
 from typing import Any
 from py_markdown_table.utils import count_emojis, split_list_by_indices
 
@@ -450,10 +452,15 @@ class markdown_table:  # noqa: N801
         # if multiline is not set it's not multiline and return regular row
         return self.__get_normal_row(item)
 
+    def __join_cells(self, cells: Iterable[str]) -> str:
+        if self.row_sep == "markdown" and not self.quote:
+            cells = (re.sub(r"(?<!\\)\|", r"\\|", cell) for cell in cells)
+        return "|" + "|".join(cells) + "|"
+
     def __get_normal_row(self, item: dict[str, str]) -> str:
         if self.compact:
-            return "|" + "|".join(str(item[key]) for key in self.data[0].keys()) + "|"
-        row = ""
+            return self.__join_cells(str(item[key]) for key in self.data[0].keys())
+        cells = []
         for key in self.data[0].keys():
             # preprend emoji pre-processing for cell values
             emoji = []
@@ -464,11 +471,10 @@ class markdown_table:  # noqa: N801
             local_padding = self.var_padding[key] - len(emoji)
             margin = local_padding - len(str(item[key]))
             right = self.__get_margin(margin, key)
-            row += "|" + str(item[key]).rjust(
+            cells.append(str(item[key]).rjust(
                 local_padding - right, self.padding_char
-            ).ljust(local_padding, self.padding_char)
-        row += "|"
-        return row
+            ).ljust(local_padding, self.padding_char))
+        return self.__join_cells(cells)
 
     def __get_multiline_row(self, item: dict[str, str]) -> str:  # noqa: C901
         multiline_items = {}
@@ -536,13 +542,14 @@ class markdown_table:  # noqa: N801
             # the header is just another row of values, without the padding
             header += self.__get_normal_row({key: key for key in self.data[0].keys()}) + self.newline_char
         else:
+            cells = []
             for key in self.data[0].keys():
                 margin = self.var_padding[key] - len(key)
                 right = self.__get_margin(margin, key)
-                header += "|" + key.rjust(
+                cells.append(key.rjust(
                     self.var_padding[key] - right, self.padding_char
-                ).ljust(self.var_padding[key], self.padding_char)
-            header += "|" + self.newline_char
+                ).ljust(self.var_padding[key], self.padding_char))
+            header += self.__join_cells(cells) + self.newline_char
 
         if self.row_sep == "always":
             header += self.var_row_sep + self.newline_char
