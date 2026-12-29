@@ -57,3 +57,21 @@ def test_compact_output_has_no_padding_characters():
         cell = line.strip("|")
         assert not cell.startswith(" ")
         assert not cell.endswith(" ")
+
+
+@pytest.mark.parametrize(
+    ("compact", "header", "separator"),
+    [
+        (False, r"| Kind\|Name|  Notes  |", "|----------|---------|"),
+        (True, r"|Kind\|Name|Notes|", "|-|-|"),
+    ],
+)
+def test_rendered_markdown_keeps_pipes_inside_cells(compact, header, separator):
+    data = [{"Kind|Name": "Tea|Coffee", "Notes": r"Hot\|Cold"}]
+    output = markdown_table(data).set_params(row_sep="markdown", quote=False, compact=compact).get_markdown()
+    assert output.splitlines() == [header, separator, r"|Tea\|Coffee|Hot\|Cold|"]
+
+
+def test_quoted_table_preserves_literal_pipes():
+    output = markdown_table([{"Drink": "Tea|Coffee"}]).set_params(row_sep="markdown").get_markdown()
+    assert "|Tea|Coffee|" in output
