@@ -294,7 +294,7 @@ class markdown_table:  # noqa: N801
         for row in self.data:
             cell = {}
             for key, value in row.items():
-                if self.float_rounding and isinstance(value, float):
+                if self.float_rounding is not None and isinstance(value, float):
                     value = round(value, self.float_rounding)
                 # a line break is a line break whichever platform produced it;
                 # left alone, a bare carriage return is one column wide here
